@@ -8,12 +8,12 @@ env:
   MAVEN_OPTS: -Xmx4g -Dhttp.keepAlive=false -Dmaven.wagon.http.pool=false
 
 permissions:
-  contents: read
-  packages: write
+  contents: write
 
+# Serialize publishes so concurrent pushes don't clobber the gh-pages branch.
 concurrency:
-  group: publish-${{ github.ref }}
-  cancel-in-progress: true
+  group: publish-gh-pages
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -27,12 +27,27 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: 'maven'
-          server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
 
-      - name: Build and deploy SNAPSHOT to GitHub Packages
-        run: mvn -B -ntp clean deploy -DskipTests --also-make -pl common,buffer,transport,codec-base,codec,resolver,handler
+      - name: Build and deploy SNAPSHOT into a static repo
+        run: |
+          ./mvnw -B -ntp clean deploy -DskipTests --also-make \
+            -pl common,buffer,transport,codec-base,codec,resolver,handler \
+            -DaltDeploymentRepository="gh-pages::default::file://$GITHUB_WORKSPACE/maven-repo"
+
+      - name: Publish static repo to gh-pages
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/maven-repo"
+          # Disable Jekyll so files/dirs are served verbatim.
+          touch .nojekyll
+          git init -q
+          git checkout -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Publish SNAPSHOT from ${GITHUB_SHA}"
+          git push -f \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            gh-pages
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

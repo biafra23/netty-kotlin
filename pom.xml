@@ -67,18 +67,12 @@
     </developer>
   </developers>
 
-  <distributionManagement>
-    <repository>
-      <id>github</id>
-      <name>GitHub Packages</name>
-      <url>https://maven.pkg.github.com/biafra23/netty-kotlin</url>
-    </repository>
-    <snapshotRepository>
-      <id>github</id>
-      <name>GitHub Packages</name>
-      <url>https://maven.pkg.github.com/biafra23/netty-kotlin</url>
-    </snapshotRepository>
-  </distributionManagement>
+  <!--
+    Snapshots are published to a static Maven repository hosted on the
+    gh-pages branch (served at https://biafra23.github.io/netty-kotlin/).
+    The CI workflow supplies the deploy target via -DaltDeploymentRepository,
+    so no distributionManagement entry is required here.
+  -->
 
   <profiles>
     <profile>
